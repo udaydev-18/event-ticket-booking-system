@@ -1,10 +1,12 @@
-# AI Conversation Records
+# AI Conversation History
 
-This directory will contain the complete original AI
-conversation records or conversation share links used
-during the Incubyte assessment.
+AI Tool: ChatGPT (OpenAI)
 
-AI Tool: ChatGPT
+## EventHub Development
 
-Conversation records will be preserved according to
-the assessment's AI usage requirements.
+Complete conversation:
+https://chatgpt.com/share/6b1ec380-a224-83ee-8328-0fd3e8de5104
+
+This conversation includes project planning,
+database development, authentication, event
+management, booking, frontend and documentation.
