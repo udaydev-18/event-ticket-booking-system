@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, CheckConstraint
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
@@ -17,4 +17,28 @@ class User(Base):
         DateTime,
         default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
         nullable=False
+    )
+
+class Event(Base):
+    __tablename__ = "events"
+
+    id = Column(Integer, primary_key=True)
+    event_code = Column(String(50), unique=True, nullable=False)
+    name = Column(String(150), nullable=False)
+    venue = Column(String(200), nullable=False)
+    category = Column(String(100), nullable=False)
+    event_date_time = Column(DateTime, nullable=False)
+    ticket_price = Column(Integer, nullable=False)
+    available_seats = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "ticket_price >= 0",
+            name="check_ticket_price"
+        ),
+        CheckConstraint(
+            "available_seats >= 0",
+            name="check_available_seats"
+        ),
     )
