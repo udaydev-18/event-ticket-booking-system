@@ -1,4 +1,11 @@
+from pathlib import Path
 from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker
+from app.models import Base
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATABASE_URL = f"sqlite:///{(BASE_DIR / 'eventhub.db').as_posix()}"
 
 
 def create_db_engine(database_url):
@@ -13,3 +20,29 @@ def create_db_engine(database_url):
             cursor.close()
 
     return engine
+
+
+def init_db(engine):
+    Base.metadata.create_all(bind=engine)
+
+
+def create_session_factory(engine):
+    return sessionmaker(
+        bind=engine,
+        autoflush=False,
+        expire_on_commit=False
+    )
+
+
+engine = create_db_engine(DATABASE_URL)
+
+SessionLocal = create_session_factory(engine)
+
+
+def get_db():
+    db = SessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.close()
