@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.database import create_db_engine
-from app.models import Base, User, Event
+from app.models import Base, User, Event, Booking
 from datetime import datetime, timedelta, timezone
 
 
@@ -156,3 +156,103 @@ def test_zero_available_seats_allowed(db):
     db.refresh(event)
 
     assert event.available_seats == 0
+def create_sample_booking(db, **changes):
+    user = User(
+        name="Booking User",
+        email="booking@example.com",
+        password_hash="test_hash"
+    )
+
+    event = create_sample_event()
+
+    db.add_all([user, event])
+    db.commit()
+
+    booking_data = {
+        "user_id": user.id,
+        "event_id": event.id,
+        "tickets": 2,
+        "total_price": 100000
+    }
+
+    booking_data.update(changes)
+
+    return Booking(**booking_data)
+
+
+def test_create_booking(db):
+    booking = create_sample_booking(db)
+
+    db.add(booking)
+    db.commit()
+    db.refresh(booking)
+
+    assert booking.id is not None
+    assert booking.user_id is not None
+    assert booking.event_id is not None
+    assert booking.tickets == 2
+    assert booking.total_price == 100000
+    assert booking.status == "CONFIRMED"
+    assert booking.booked_at is not None
+
+
+def test_zero_tickets_not_allowed(db):
+    booking = create_sample_booking(db, tickets=0)
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_negative_tickets_not_allowed(db):
+    booking = create_sample_booking(db, tickets=-2)
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_negative_total_price_not_allowed(db):
+    booking = create_sample_booking(
+        db, total_price=-1000
+    )
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_cancelled_booking_status(db):
+    booking = create_sample_booking(db)
+
+    db.add(booking)
+    db.commit()
+
+    booking.status = "CANCELLED"
+
+    db.commit()
+    db.refresh(booking)
+
+    assert booking.status == "CANCELLED"
+
+
+def test_invalid_booking_status_not_allowed(db):
+    booking = create_sample_booking(
+        db, status="INVALID"
+    )
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
