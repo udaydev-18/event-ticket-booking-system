@@ -256,3 +256,109 @@ def test_invalid_booking_status_not_allowed(db):
         db.commit()
 
     db.rollback()
+def test_booking_invalid_user_id(db):
+    booking = create_sample_booking(
+        db, user_id=99999
+    )
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_booking_invalid_event_id(db):
+    booking = create_sample_booking(
+        db, event_id=99999
+    )
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+def test_booking_user_relationship(db):
+    booking = create_sample_booking(db)
+
+    db.add(booking)
+    db.commit()
+
+    assert booking.user.name == "Booking User"
+    assert booking in booking.user.bookings
+
+
+def test_booking_event_relationship(db):
+    booking = create_sample_booking(db)
+
+    db.add(booking)
+    db.commit()
+
+    assert booking.event.name == "Music Concert"
+    assert booking in booking.event.bookings
+def test_invalid_user_role_not_allowed(db):
+    user = User(
+        name="Invalid User",
+        email="invalid@example.com",
+        password_hash="test_hash",
+        role="SUPERADMIN"
+    )
+
+    db.add(user)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+def test_fractional_tickets_not_allowed(db):
+    booking = create_sample_booking(
+        db, tickets=2.5
+    )
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_fractional_seats_not_allowed(db):
+    event = create_sample_event(
+        available_seats=10.5
+    )
+
+    db.add(event)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_fractional_ticket_price_not_allowed(db):
+    event = create_sample_event(
+        ticket_price=50000.5
+    )
+
+    db.add(event)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
+
+
+def test_fractional_total_price_not_allowed(db):
+    booking = create_sample_booking(
+        db, total_price=100000.5
+    )
+
+    db.add(booking)
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+    db.rollback()
