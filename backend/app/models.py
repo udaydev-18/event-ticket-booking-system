@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, CheckConstraint
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, CheckConstraint, ForeignKey
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
@@ -40,5 +40,40 @@ class Event(Base):
         CheckConstraint(
             "available_seats >= 0",
             name="check_available_seats"
+        ),
+    )
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
+    tickets = Column(Integer, nullable=False)
+    total_price = Column(Integer, nullable=False)
+
+    booked_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        default="CONFIRMED",
+        nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "tickets > 0",
+            name="check_booking_tickets"
+        ),
+        CheckConstraint(
+            "total_price >= 0",
+            name="check_booking_total_price"
+        ),
+        CheckConstraint(
+            "status IN ('CONFIRMED', 'CANCELLED')",
+            name="check_booking_status"
         ),
     )
