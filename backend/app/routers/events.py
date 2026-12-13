@@ -168,3 +168,55 @@ def delete_event(
 
     event.is_active = False
     db.commit()
+from sqlalchemy import update
+from app.schemas import BookingCreate, BookingResponse, AddSeats
+from app.services.booking_service import book_tickets
+
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=201
+)
+def book_event(
+    event_id: int,
+    data: BookingCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    return book_tickets(
+        db, user.id, event_id, data.tickets
+    )
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse
+)
+def add_seats(
+    event_id: int,
+    data: AddSeats,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    result = db.execute(
+        update(Event)
+        .where(
+            Event.id == event_id,
+            Event.is_active.is_(True)
+        )
+        .values(
+            available_seats=Event.available_seats + data.seats
+        )
+    )
+
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(404, "Event not found")
+
+    db.commit()
+
+    event = db.get(Event, event_id)
+    db.refresh(event)
+
+    return event
